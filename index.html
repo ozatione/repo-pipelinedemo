@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MyApp — Deployed on ECS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #12151c;
+      --border: #1e2330;
+      --accent: #00d4a1;
+      --accent2: #4f8cff;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --radius: 14px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 3rem;
+      background: rgba(10,12,16,0.75);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+    }
+
+    nav ul { list-style: none; display: flex; gap: 2.5rem; }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      transition: color 0.25s;
+    }
+    nav a:hover { color: var(--text); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 0 2rem;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(0,212,161,0.12) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -55%);
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(0,212,161,0.08);
+      border: 1px solid rgba(0,212,161,0.25);
+      color: var(--accent);
+      font-size: 0.78rem; font-weight: 400;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 0.4rem 1rem; border-radius: 999px;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+    .badge span { width: 7px; height: 7px; background: var(--accent); border-radius: 50%;
+      animation: pulse 2s infinite; }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      max-width: 540px;
+      color: var(--muted);
+      font-size: 1.1rem;
+      font-weight: 300;
+      margin-top: 1.5rem;
+      animation: fadeUp 0.6s 0.35s ease both;
+    }
+
+    .cta-row {
+      display: flex; gap: 1rem; margin-top: 2.5rem;
+      animation: fadeUp 0.6s 0.5s ease both;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 0.8rem 2rem;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 400;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0c10;
+      font-weight: 700;
+      box-shadow: 0 0 28px rgba(0,212,161,0.35);
+    }
+    .btn-primary:hover { box-shadow: 0 0 40px rgba(0,212,161,0.5); }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: transparent;
+    }
+    .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+    /* ── STATS ── */
+    .stats {
+      position: relative; z-index: 1;
+      display: flex; justify-content: center;
+      gap: 4rem; flex-wrap: wrap;
+      padding: 4rem 2rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(18,21,28,0.6);
+    }
+
+    .stat { text-align: center; }
+    .stat-number {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.5rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { color: var(--muted); font-size: 0.85rem; margin-top: 0.3rem; letter-spacing: 0.05em; }
+
+    /* ── FEATURES ── */
+    .section {
+      position: relative; z-index: 1;
+      max-width: 1100px; margin: 0 auto;
+      padding: 7rem 2rem;
+    }
+
+    .section-label {
+      color: var(--accent); font-size: 0.78rem; font-weight: 400;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800; letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+
+    .section-sub { color: var(--muted); max-width: 500px; font-weight: 300; margin-bottom: 4rem; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .card:hover { border-color: rgba(0,212,161,0.4); transform: translateY(-4px); }
+
+    .card-icon {
+      width: 44px; height: 44px;
+      background: rgba(0,212,161,0.1);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; margin-bottom: 1.2rem;
+    }
+    .card h3 { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 0.6rem; }
+    .card p { color: var(--muted); font-size: 0.92rem; font-weight: 300; }
+
+    /* ── DEPLOY STEPS ── */
+    .steps { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .step {
+      display: flex; gap: 1.5rem; align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.8rem;
+      transition: border-color 0.3s;
+    }
+    .step:hover { border-color: rgba(79,140,255,0.4); }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem; font-weight: 800;
+      color: #0a0c10;
+    }
+
+    .step-body h4 { font-family: 'Syne', sans-serif; font-weight: 700; margin-bottom: 0.4rem; }
+    .step-body p { color: var(--muted); font-size: 0.92rem; font-weight: 300; }
+
+    code {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.85em;
+      padding: 0.15em 0.5em;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 3rem 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer strong { color: var(--accent); font-weight: 400; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      nav { padding: 1rem 1.5rem; }
+      nav ul { display: none; }
+      .cta-row { flex-direction: column; }
+      .stats { gap: 2.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">MyApp</div>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#deploy">Deploy</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="badge"><span></span> Running on Huawei Cloud ECS</div>
+    <h1>Deploy Fast.<br><em>Scale Confidently.</em></h1>
+    <p class="subtitle">
+      A lightweight static website served from a Huawei Cloud ECS instance,
+      provisioned and deployed via CodeArts CI/CD pipelines.
+    </p>
+    <div class="cta-row">
+      <a href="#deploy" class="btn btn-primary">View Deploy Guide</a>
+      <a href="#features" class="btn btn-ghost">Explore Features</a>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-number">99.9%</div>
+      <div class="stat-label">Uptime SLA</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">&lt;50ms</div>
+      <div class="stat-label">Response Time</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">1-Click</div>
+      <div class="stat-label">CodeArts Deploy</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">ECS</div>
+      <div class="stat-label">Huawei Cloud</div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="reveal">
+      <div class="section-label">What's included</div>
+      <h2 class="section-title">Everything You Need</h2>
+      <p class="section-sub">A minimal, production-ready starting point for any web project hosted on Huawei Cloud.</p>
+    </div>
+    <div class="features-grid reveal">
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>Zero Dependencies</h3>
+        <p>Pure HTML, CSS, and vanilla JS. No build step, no framework overhead — just instant delivery.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h3>CodeArts CI/CD</h3>
+        <p>Automated pipelines push changes from your repository directly to the ECS instance on every commit.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🛡️</div>
+        <h3>Nginx Serving</h3>
+        <p>Served by Nginx with gzip compression, proper caching headers, and HTTPS-ready configuration.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📦</div>
+        <h3>Single File</h3>
+        <p>The entire site lives in one <code>index.html</code>. Easy to version, easy to replace, easy to extend.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📱</div>
+        <h3>Responsive Design</h3>
+        <p>Fluid layouts that adapt to any screen — from mobile phones to widescreen monitors.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌐</div>
+        <h3>Custom Domain Ready</h3>
+        <p>Point your domain's A record to the ECS public IP and bind it inside your Nginx config in minutes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPLOY STEPS -->
+  <section class="section" id="deploy" style="padding-top:2rem;">
+    <div class="reveal">
+      <div class="section-label">Step by step</div>
+      <h2 class="section-title">Deploy via CodeArts</h2>
+      <p class="section-sub">Follow these steps to get your site live on an ECS instance using Huawei CodeArts.</p>
+    </div>
+    <div class="steps reveal">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Create an ECS Instance</h4>
+          <p>In the Huawei Cloud console, provision an ECS instance (Ubuntu 22.04 recommended). Open ports <code>22</code>, <code>80</code>, and <code>443</code> in the security group.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Install Nginx on the Server</h4>
+          <p>SSH into your instance and run <code>sudo apt update && sudo apt install nginx -y</code>. The web root is at <code>/var/www/html/</code> by default.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>Create a CodeArts Project</h4>
+          <p>Open <strong>Huawei CodeArts</strong>, create a new project, and push this <code>index.html</code> file to the repository under the project root.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h4>Configure a Build Task</h4>
+          <p>In CodeArts Build, create a task that packages the HTML file (a simple copy step works for static sites). The artifact output should be a <code>.zip</code> or the raw file.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <h4>Set Up a Deploy Task</h4>
+          <p>In CodeArts Deploy, add the ECS instance as a target host using SSH. Configure the task to copy the artifact to <code>/var/www/html/index.html</code> and optionally run <code>sudo systemctl reload nginx</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <h4>Link Build → Deploy in a Pipeline</h4>
+          <p>Create a CodeArts Pipeline that chains the Build and Deploy tasks. Trigger it manually or set it to run automatically on every push to <code>main</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-body">
+          <h4>Visit Your Site 🎉</h4>
+          <p>Open <code>http://&lt;your-ecs-public-ip&gt;</code> in a browser. You should see this page live. For HTTPS, install Certbot: <code>sudo apt install certbot python3-certbot-nginx</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="contact">
+    <p>Built with <strong>HTML</strong> · Deployed on <strong>Huawei Cloud ECS</strong> via <strong>CodeArts</strong></p>
+    <p style="margin-top:0.5rem;">Replace this content with your own — the world is yours.</p>
+  </footer>
+
+  <script>
+    // Scroll-reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>
